@@ -1,7 +1,7 @@
 {
   "name": "teachboard",
   "productName": "TeachBoard",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Whiteboard, PDF annotator, architecture diagrams and teaching browser for ICT lecturers and software / AI architects",
   "main": "main.js",
   "scripts": {

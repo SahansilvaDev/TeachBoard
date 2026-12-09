@@ -174,8 +174,16 @@ app.on('web-contents-created', (_e, contents) => {
 
   // Popups / target=_blank open as a new tab inside TeachBoard.
   contents.setWindowOpenHandler(({ url }) => {
+    const lib = libraryLinkFrom(url);
+    if (lib) { if (contents.hostWebContents) contents.hostWebContents.send('library-install-request', lib); return { action: 'deny' }; }
     if (contents.hostWebContents) contents.hostWebContents.send('open-url-in-tab', url);
     return { action: 'deny' };
+  });
+  contents.on('will-navigate', (e, url) => {
+    const lib = libraryLinkFrom(url);
+    if (!lib) return;
+    e.preventDefault();
+    if (contents.hostWebContents) contents.hostWebContents.send('library-install-request', lib);
   });
 
   contents.on('context-menu', (_ev, params) => {
@@ -304,6 +312,67 @@ ipcMain.handle('fetch-image', async (_e, url) => {
   const buf = Buffer.from(await res.arrayBuffer());
   return `data:${type};base64,${buf.toString('base64')}`;
 });
+
+// ---------- Icon libraries (Excalidraw .excalidrawlib files) ----------
+// Teachers' own libraries live in %APPDATA%\TeachBoard\libraries. Downloads are only allowed
+// from the Excalidraw library sites, and must be a real library file before they are saved.
+const LIB_DIR = () => userFile('libraries');
+const LIB_HOSTS = ['libraries.excalidraw.com', 'raw.githubusercontent.com'];
+const safeLibName = (name) => String(name || 'library').replace(/\.(excalidrawlib|json)$/i, '').replace(/[^\w\- ]+/g, '_').trim().slice(0, 80) || 'library';
+function checkLibraryText(text) {
+  const j = JSON.parse(text);
+  if (!j || j.type !== 'excalidrawlib' || !(Array.isArray(j.libraryItems) || Array.isArray(j.library))) throw new Error('This is not an Excalidraw library file.');
+  return j;
+}
+function saveLibrary(name, text) {
+  checkLibraryText(text);
+  fs.mkdirSync(LIB_DIR(), { recursive: true });
+  const file = safeLibName(name) + '.excalidrawlib';
+  fs.writeFileSync(path.join(LIB_DIR(), file), text, 'utf8');
+  return { file, name: safeLibName(name), text };
+}
+ipcMain.handle('lib-list', () => {
+  try {
+    return fs.readdirSync(LIB_DIR()).filter((f) => /\.excalidrawlib$/i.test(f)).map((file) => ({
+      file, name: file.replace(/\.excalidrawlib$/i, ''), text: fs.readFileSync(path.join(LIB_DIR(), file), 'utf8'),
+    }));
+  } catch { return []; }
+});
+ipcMain.handle('lib-import-dialog', async () => {
+  const r = await dialog.showOpenDialog(mainWin, {
+    title: 'Add icon library',
+    filters: [{ name: 'Excalidraw library', extensions: ['excalidrawlib', 'json'] }],
+    properties: ['openFile', 'multiSelections'],
+  });
+  if (r.canceled) return [];
+  return r.filePaths.map((p) => {
+    try { return saveLibrary(path.basename(p), fs.readFileSync(p, 'utf8')); } catch (err) { return { error: `${path.basename(p)}: ${err.message}` }; }
+  });
+});
+ipcMain.handle('lib-import-path', (_e, p) => {
+  try { return saveLibrary(path.basename(p), fs.readFileSync(p, 'utf8')); } catch (err) { return { error: err.message }; }
+});
+ipcMain.handle('lib-delete', (_e, file) => {
+  try { fs.unlinkSync(path.join(LIB_DIR(), path.basename(file))); return true; } catch { return false; }
+});
+ipcMain.handle('lib-install-url', async (_e, url) => {
+  let u;
+  try { u = new URL(url); } catch { return { error: 'Not a valid link.' }; }
+  if (u.protocol !== 'https:' || !LIB_HOSTS.includes(u.hostname)) return { error: 'Libraries can only be added from libraries.excalidraw.com.' };
+  try {
+    const res = await net.fetch(u.href);
+    if (!res.ok) throw new Error('Download failed (HTTP ' + res.status + ')');
+    const text = await res.text();
+    return saveLibrary(decodeURIComponent(u.pathname.split('/').pop()), text);
+  } catch (err) { return { error: err.message }; }
+});
+// "Add to Excalidraw" on libraries.excalidraw.com opens <referrer>#addLibrary=<url>. We catch that
+// link and install the library into TeachBoard instead.
+function libraryLinkFrom(url) {
+  const m = /[#?&]addLibrary=([^&]+)/.exec(url || '');
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch { return null; }
+}
 
 ipcMain.handle('capture-webcontents', async (_e, id) => {
   const wc = webContents.fromId(id);

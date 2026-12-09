@@ -206,7 +206,7 @@
         onView: () => this.updateBar(),
         onRedraw: () => this.scheduleOverview(),
         // Keep "Show all" clear of the minimap (bottom-right) and the bottom bars.
-        fitInsets: () => ({ right: Tools.minimap ? 260 : 40, bottom: 80 }),
+        fitInsets: () => ({ top: 70, right: Tools.minimap ? 260 : 40, bottom: 80 }),
       });
       this.el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-act]');
@@ -507,11 +507,14 @@
         showHint(false);
         const rect = this.board.canvas.getBoundingClientRect();
         const at = this.board.toWorld(e.clientX - rect.left, e.clientY - rect.top);
+        const libItem = e.dataTransfer.getData('tb-lib');
+        if (libItem) { Library.insert(libItem, this, at); return; }
         const files = [...e.dataTransfer.files];
         if (files.length) {
           for (const f of files) {
             const p = window.api.getPathForFile(f);
             if (/\.(pdf|tboard)$/i.test(f.name) && p) App.openPath(p);
+            else if (/\.excalidrawlib$/i.test(f.name) && p) Library.importPath(p);
             else if (f.type.startsWith('image/')) await this.board.addImage(await readAsDataURL(f), at);
           }
           return;

@@ -11,7 +11,7 @@ A free Windows desktop alternative to Microsoft Whiteboard.
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-33-47848F?logo=electron&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=black)
-![Version](https://img.shields.io/badge/version-2.1.0-3b82f6)
+![Version](https://img.shields.io/badge/version-2.2.0-3b82f6)
 
 **[⬇ Download the latest version](https://github.com/SahansilvaDev/TeachBoard/releases/latest)**
 
@@ -20,6 +20,11 @@ A free Windows desktop alternative to Microsoft Whiteboard.
 ---
 
 ![TeachBoard whiteboard with a network diagram, a flowchart and a code block](docs/screenshots/whiteboard.png)
+
+## What's new in version 2.2
+
+- **Free icon libraries:** about 280 icons for software architecture, cloud, DevOps and AI, built in (open the **Library** with the book button or `Shift+L`). Add more from [libraries.excalidraw.com](https://libraries.excalidraw.com) with one click.
+- **New look:** light theme (dark is still available), a floating toolbar at the top, and a properties panel for colour, thickness and fill.
 
 ## What's new in version 2.1
 
@@ -93,6 +98,16 @@ Microsoft Whiteboard is being retired, and most whiteboard apps are made for bus
 - **Templates:** 3-tier web app, microservices, RAG pipeline, AI agent with tools, and a school LAN. Every template stays fully editable.
 - **Selection toolbar:** align, space evenly, bring to front / send to back, duplicate, delete.
 - **Snap to grid** (magnet button) keeps diagrams neat.
+
+### Icon library
+- Open it with the **book** button on the toolbar or `Shift+L`.
+- Built-in free libraries (work offline):
+  - **Software & architecture:** software architecture, system design, C4, UML & ER, UML components, message queues, data sources, algorithms & data structures, Git
+  - **Cloud & DevOps:** cloud, Kubernetes, network topology, AWS, software logos, DevOps tools
+  - **AI & data:** deep learning (CNN, RNN, attention, transformer), data science, data platform
+- **Search** by name, then click an icon or drag it onto the board. Library icons move, resize and take arrows like any shape; double-click to name them.
+- **Add more:** click **Browse more libraries**, then **Add to Excalidraw** on any library. You can also use **Add library file…** or drop a `.excalidrawlib` file on a board. They appear under **My libraries**.
+- The libraries come from the [Excalidraw libraries collection](https://github.com/excalidraw/excalidraw-libraries) (MIT licence). Authors are listed in [src/libraries/CREDITS.md](src/libraries/CREDITS.md).
 
 ### PDF tutes
 ![PDF tute and whiteboard side by side](docs/screenshots/split-pdf-whiteboard.png)
@@ -184,6 +199,8 @@ Installed copies check GitHub Releases on start-up and update themselves. **The 
 |---|---|
 | `V` `H` `P` `M` `E` `L` `T` `S` | Select, Pan, Pen, Highlighter, Eraser, Laser, Text, Shapes |
 | `C` | Connector (arrow that sticks to shapes) |
+| `Shift L` | Icon library |
+| `Ctrl Shift H` | Hide / show the top bar |
 | `R` / `O` / `A` | Rectangle / Ellipse / Arrow |
 | `1` … `0` | Pick a colour |
 | `[` / `]` | Thinner / thicker |
@@ -224,11 +241,15 @@ TeachBoard/
 │                      #   auto-update, crash recovery, session storage
 ├── preload.js         # Safe bridge between the app and the system
 ├── CHANGELOG.md       # What changed in each version
+├── scripts/fetch-libraries.js  # Downloads the built-in icon libraries (developers only)
 ├── src/
 │   ├── index.html     # Main window
 │   ├── styles.css     # App styles
 │   ├── engine.js      # Drawing engine: tools, ink smoothing, shapes, connectors, text, undo, zoom, export
 │   ├── shapes-arch.js # UML, cloud and AI/LLM shape libraries
+│   ├── excalidraw-lib.js # Reads Excalidraw .excalidrawlib icon libraries and draws them
+│   ├── library.js     # Icon library panel (search, add, install more)
+│   ├── libraries/     # Built-in free icon libraries + CREDITS.md
 │   ├── templates.js   # Ready-made architecture / network diagrams
 │   ├── tabs.js        # Start page, Whiteboard, PDF and Browser tabs
 │   ├── app.js         # Tabs, split view, toolbar, shortcuts, session restore, updates
@@ -244,6 +265,7 @@ TeachBoard/
 
 - **Whiteboards** are saved wherever you choose, as `.tboard` files (JSON).
 - **PDF annotations** are stored in `%APPDATA%\TeachBoard\annotations\`, so your original PDFs stay untouched.
+- **Icon libraries you add** are kept in `%APPDATA%\TeachBoard\libraries\`.
 - The **recent files** list is kept in `%APPDATA%\TeachBoard\recent.json`.
 - **Open tabs** (for session restore) are kept in `%APPDATA%\TeachBoard\session.json`, and **board auto-saves** in `%APPDATA%\TeachBoard\autosave\`.
 

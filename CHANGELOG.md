@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.2.0
+
+### New: free icon libraries
+- **Library panel** (book button on the toolbar, or `Shift+L`): about 280 free icons for software architecture, system design, UML, cloud, Kubernetes, networks, DevOps, deep learning and data, from the Excalidraw libraries collection (MIT licence). They are built in, so they work without internet.
+- Search icons by name (for example "kafka", "database", "transformer").
+- Click an icon to add it, or drag it onto the board. Library icons behave like any shape: move, resize, connect arrows to them, and double-click to add a name underneath.
+- **Add more libraries:**
+  - click **Browse more libraries**, then **Add to Excalidraw** on any library, and TeachBoard installs it
+  - or use **Add library file…**, or drop a `.excalidrawlib` file on a board
+  - Your libraries are listed under **My libraries** and can be removed.
+
+### New look
+- **Light theme** by default, with a **dark** option (moon button in the top bar).
+- **Floating toolbar** at the top of the board, with quick buttons for rectangle, diamond, ellipse, arrow and line, and the shortcut key shown on each tool.
+- **Properties panel** on the left: colour, thickness, fill, line style and the options of the current tool, or of what you have selected.
+- In split view, the toolbar follows the side you are working on.
+- **Move and minimize the bars:** drag the toolbar or the options panel by its ⠿ dots to put it anywhere (double-click the dots to put it back). The arrow button makes the toolbar small, so only the current tool stays; the options panel folds up the same way. TeachBoard remembers your layout.
+- **Hide the top bar** (the ⌃ button, or `Ctrl+Shift+H`) for more room to draw. Click the thin strip at the top to bring it back.
+- The toolbar and options panel **fade out while you draw**, so you can draw underneath them.
+- Popups (shapes, templates, help) can be dragged by their top edge.
+
 ## 2.1.0
 
 ### New: never lose your drawings

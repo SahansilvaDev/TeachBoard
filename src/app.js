@@ -6,12 +6,14 @@
 
   const COLORS = ['#1d1d1f', '#ffffff', '#e53935', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#fdd835', '#00acc1', '#6d4c41'];
   const SIZES = [2, 4, 8, 16];
+  // Shapes with their own button on the toolbar, like Excalidraw: [kind, key]
+  const QUICK_SHAPES = [['rect', 'R'], ['diamond', ''], ['ellipse', 'O'], ['arrow', 'A'], ['line', '']];
   const TOOL_LIST = [
     { id: 'select', icon: 'select', title: 'Select & move (V)' },
     { id: 'hand', icon: 'hand', title: 'Pan / scroll (H, or hold Space)' },
-    { id: 'pen', icon: 'pen', title: 'Pen (P) — click again for options' },
+    { id: 'pen', icon: 'pen', title: 'Pen (P)' },
     { id: 'highlighter', icon: 'highlighter', title: 'Highlighter (M)' },
-    { id: 'eraser', icon: 'eraser', title: 'Eraser (E) — click again for options' },
+    { id: 'eraser', icon: 'eraser', title: 'Eraser (E)' },
     { id: 'laser', icon: 'laser', title: 'Laser pointer (L)' },
     { id: 'text', icon: 'text', title: 'Text, sticky notes & code (T)' },
     { id: 'shape', icon: 'shapes', title: 'Shapes: flowchart, logic gates, network, UML, cloud, AI (S)' },
@@ -36,8 +38,13 @@
       this.divider = $('#divider');
       $('#newTabBtn').innerHTML = icon('plus', 18);
       $('#newTabBtn').onclick = () => this.addTab(new HomeTab());
+      $('#topbarShow').innerHTML = icon('chevdown', 14);
+      $('#topbarShow').onclick = () => this.setUi({ topbarHidden: false });
+      this.loadUi();
+      this.applyTheme(localStorage.getItem('tb.theme') === 'dark');
       this.buildTopActions();
       this.buildRail();
+      window.addEventListener('tb-selection', (e) => { if (e.detail === this.currentBoard) this.refreshProps(); });
       this.setupDivider();
       this.setupShortcuts();
       this.setupIpc();
@@ -297,6 +304,7 @@
       }
       this.divider.hidden = !split;
       this.divider.style.left = cut + 'px';
+      this.positionToolbar();
     },
 
     setupDivider() {
@@ -371,106 +379,228 @@
       this.activeBoard = b;
     },
 
-    // ---------------- Tool rail ----------------
+    // ---------------- Toolbar (floating, top centre of the focused pane) ----------------
     buildRail() {
       const rail = $('#toolrail');
       rail.innerHTML = '';
-      for (const t of TOOL_LIST) {
-        const b = document.createElement('button');
-        b.className = 'tool-btn' + (['pen', 'highlighter', 'eraser', 'text', 'shape', 'connector'].includes(t.id) ? ' has-menu' : '');
-        b.dataset.tool = t.id;
-        b.title = t.title;
-        b.innerHTML = icon(t.icon, 22);
-        b.onclick = () => {
-          if (t.id === 'shape') { this.selectTool('shape'); this.showToolOptions('shape', b); return; }
-          if (Tools.tool === t.id && b.classList.contains('has-menu')) this.showToolOptions(t.id, b);
-          else this.selectTool(t.id);
-        };
-        b.oncontextmenu = (e) => { e.preventDefault(); this.selectTool(t.id); if (b.classList.contains('has-menu')) this.showToolOptions(t.id, b); };
-        rail.appendChild(b);
-      }
-      const tpl = document.createElement('button');
-      tpl.className = 'tool-btn';
-      tpl.title = 'Templates — ready-made diagrams (web app, microservices, RAG, AI agent, LAN)';
-      tpl.innerHTML = icon('template', 22);
-      tpl.onclick = () => this.showTemplates(tpl);
-      rail.appendChild(tpl);
-      const img = document.createElement('button');
-      img.className = 'tool-btn';
-      img.title = 'Insert image from computer (I) — you can also paste (Ctrl V) or drag & drop';
-      img.innerHTML = icon('image', 22);
-      img.onclick = () => this.insertImageFromFile();
-      rail.appendChild(img);
-
-      rail.appendChild(Object.assign(document.createElement('div'), { className: 'rail-sep' }));
-      const sw = document.createElement('div');
-      sw.className = 'swatches';
-      COLORS.forEach((c, i) => {
-        const s = document.createElement('button');
-        s.className = 'swatch';
-        s.style.background = c;
-        s.dataset.color = c;
-        s.title = `Colour (${(i + 1) % 10})`;
-        s.onclick = () => this.setColor(c);
-        sw.appendChild(s);
-      });
-      const custom = document.createElement('label');
-      custom.className = 'swatch custom';
-      custom.title = 'Pick any colour';
-      custom.innerHTML = '<input type="color" />';
-      custom.querySelector('input').addEventListener('input', (e) => this.setColor(e.target.value));
-      sw.appendChild(custom);
-      rail.appendChild(sw);
-
-      rail.appendChild(Object.assign(document.createElement('div'), { className: 'rail-sep' }));
-      const sizes = document.createElement('div');
-      sizes.className = 'sizes';
-      SIZES.forEach((s) => {
-        const b = document.createElement('button');
-        b.className = 'size-btn';
-        b.dataset.size = s;
-        b.title = `Thickness ${s}  ( [ and ] keys )`;
-        const d = Math.min(18, 3 + s);
-        b.innerHTML = `<span style="width:${d}px;height:${d}px"></span>`;
-        b.onclick = () => this.setSize(s);
-        sizes.appendChild(b);
-      });
-      rail.appendChild(sizes);
-
-      rail.appendChild(Object.assign(document.createElement('div'), { className: 'rail-sep' }));
-      const mk = (ic, title, fn) => {
-        const b = document.createElement('button');
-        b.className = 'tool-btn';
-        b.title = title;
-        b.innerHTML = icon(ic, 22);
-        b.onclick = fn;
-        rail.appendChild(b);
-        return b;
+      const add = (html, onclick) => {
+        rail.insertAdjacentHTML('beforeend', html);
+        const el = rail.lastElementChild;
+        if (onclick) el.onclick = onclick;
+        return el;
       };
-      mk('undo', 'Undo (Ctrl Z)', () => this.focusedTab && this.focusedTab.undo());
-      mk('redo', 'Redo (Ctrl Y)', () => this.focusedTab && this.focusedTab.redo());
-      mk('trash', 'Clear this page', () => {
-        const b = this.currentBoard;
-        if (b && b.els.length && confirm('Clear everything on this page? (You can Undo.)')) this.focusedTab.clear();
-      });
+      const sep = () => add('<div class="rail-sep"></div>');
+      const tool = (id, key) => {
+        const t = TOOL_LIST.find((x) => x.id === id);
+        add(`<button class="tool-btn" data-tool="${id}" title="${t.title}">${icon(t.icon, 20)}${key ? `<kbd>${key}</kbd>` : ''}</button>`, () => this.selectTool(id));
+      };
+      const grip = add(`<div class="ui-grip" title="Drag to move the toolbar · double-click to put it back">${icon('grip', 16)}</div>`);
+      tool('select', 'V'); tool('hand', 'H');
+      sep();
+      tool('pen', 'P'); tool('highlighter', 'M'); tool('eraser', 'E'); tool('laser', 'L');
+      sep();
+      tool('text', 'T');
+      for (const [k, key] of QUICK_SHAPES) {
+        add(`<button class="tool-btn" data-quick="${k}" title="${SHAPES[k].name}${key ? ` (${key})` : ''}"><canvas></canvas>${key ? `<kbd>${key}</kbd>` : ''}</button>`, () => {
+          Tools.set({ shape: k });
+          this.selectTool('shape');
+        });
+      }
+      const more = add(`<button class="tool-btn has-menu" data-more="1" title="More shapes: flowchart, logic gates, network, UML, cloud, AI (S)">${icon('shapes', 20)}<kbd>S</kbd></button>`);
+      more.onclick = () => this.showToolOptions('shape', more);
+      tool('connector', 'C');
+      sep();
+      add(`<button class="tool-btn" title="Insert image from computer (I) — you can also paste (Ctrl V) or drag & drop">${icon('image', 20)}<kbd>I</kbd></button>`, () => this.insertImageFromFile());
+      const tpl = add(`<button class="tool-btn" title="Templates — ready-made diagrams (web app, microservices, RAG, AI agent, LAN)">${icon('template', 20)}</button>`);
+      tpl.onclick = () => this.showTemplates(tpl);
+      add(`<button class="tool-btn" data-act="library" title="Icon library (Shift L): software, architecture, cloud and AI icons">${icon('library', 20)}</button>`, () => Library.toggle());
+      sep();
+      add(`<button class="tool-btn" title="Undo (Ctrl Z)">${icon('undo', 20)}</button>`, () => this.focusedTab && this.focusedTab.undo());
+      add(`<button class="tool-btn" title="Redo (Ctrl Y)">${icon('redo', 20)}</button>`, () => this.focusedTab && this.focusedTab.redo());
+      add('<div class="rail-sep ui-min-sep"></div>');
+      add(`<button class="tool-btn ui-min" title="Make the toolbar small"></button>`, () => this.setUi({ railMin: !this.ui.railMin }));
+
+      // Properties panel (left): colour, thickness and the options of the current tool.
+      const props = $('#props');
+      props.innerHTML = `<div class="props-head"><span class="ui-grip">${icon('grip', 14)}</span><span class="props-title"></span>
+        <button class="props-min"></button></div><div class="props-body"></div>`;
+      props.addEventListener('pointerdown', (e) => e.stopPropagation());
+      props.querySelector('.props-min').onclick = (e) => { e.stopPropagation(); this.setUi({ propsMin: !this.ui.propsMin }); };
+      props.querySelector('.props-head').ondblclick = (e) => { if (!e.target.closest('button')) this.setUi({ propsPos: null }); };
+      grip.ondblclick = () => this.setUi({ railPos: null });
+
+      // Both bars can be dragged anywhere over the board; the place is remembered.
+      const toStage = (vx, vy) => {
+        const s = this.stage.getBoundingClientRect(), t = this.focusedTab;
+        return { x: vx - s.left - (t ? t.el.offsetLeft : 0), y: vy - s.top };
+      };
+      this.dragUi(grip, rail, (vx, vy) => { this.ui.railPos = toStage(vx, vy); this.positionToolbar(); }, () => this.setUi({}));
+      this.dragUi(props.querySelector('.props-head'), props, (vx, vy) => { this.ui.propsPos = toStage(vx, vy); this.positionToolbar(); }, () => this.setUi({}));
+      this.applyUi();
       this.refreshRail();
+    },
+
+    // Remembered layout of the floating bars: minimized, moved, top bar hidden.
+    loadUi() {
+      let ui = {};
+      try { ui = JSON.parse(localStorage.getItem('tb.ui') || '{}') || {}; } catch {}
+      this.ui = { railMin: false, propsMin: false, railPos: null, propsPos: null, topbarHidden: false, ...ui };
+    },
+    setUi(patch) {
+      Object.assign(this.ui, patch);
+      localStorage.setItem('tb.ui', JSON.stringify(this.ui));
+      this.applyUi();
+    },
+    applyUi() {
+      const rail = $('#toolrail'), props = $('#props');
+      rail.classList.toggle('min', this.ui.railMin);
+      const mb = rail.querySelector('.ui-min');
+      if (mb) {
+        mb.innerHTML = icon(this.ui.railMin ? 'chevright' : 'chevleft', 18);
+        mb.title = this.ui.railMin ? 'Show all tools' : 'Make the toolbar small (only the current tool stays)';
+      }
+      props.classList.toggle('min', this.ui.propsMin);
+      const pb = props.querySelector('.props-min');
+      if (pb) {
+        pb.innerHTML = icon(this.ui.propsMin ? 'chevdown' : 'chevup', 16);
+        pb.title = this.ui.propsMin ? 'Show options' : 'Fold up the options';
+      }
+      const hid = document.body.classList.contains('topbar-hidden');
+      document.body.classList.toggle('topbar-hidden', this.ui.topbarHidden);
+      if (hid !== this.ui.topbarHidden) this.layout();
+      else this.positionToolbar();
+    },
+
+    // Drag an element by a handle. move(x, y) gets the new top-left corner in window coordinates.
+    dragUi(handle, el, move, end) {
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button, input, select, textarea, label, a, canvas')) return;
+        const r = el.getBoundingClientRect();
+        const ox = e.clientX - r.left, oy = e.clientY - r.top, sx = e.clientX, sy = e.clientY;
+        let moving = false;
+        const mv = (ev) => {
+          if (!moving && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+          if (!moving) { moving = true; el.classList.add('ui-dragging'); }
+          move(ev.clientX - ox, ev.clientY - oy);
+        };
+        const up = () => {
+          window.removeEventListener('pointermove', mv);
+          window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointercancel', up);
+          el.classList.remove('ui-dragging');
+          if (moving && end) end();
+        };
+        window.addEventListener('pointermove', mv);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+        e.preventDefault();
+      });
     },
 
     refreshRail() {
       const rail = $('#toolrail');
+      const shapeQuick = Tools.tool === 'shape' && QUICK_SHAPES.some(([k]) => k === Tools.shape);
       rail.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('active', b.dataset.tool === Tools.tool));
-      rail.querySelectorAll('[data-color]').forEach((b) => b.classList.toggle('active', b.dataset.color.toLowerCase() === Tools.color.toLowerCase()));
-      rail.querySelectorAll('[data-size]').forEach((b) => b.classList.toggle('active', +b.dataset.size === Tools.size));
+      const ink = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#1e1f24';
+      const on = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#3b82f6';
+      rail.querySelectorAll('[data-quick]').forEach((b) => {
+        const active = shapeQuick && b.dataset.quick === Tools.shape;
+        b.classList.toggle('active', active);
+        TB.drawShapeIcon(b.querySelector('canvas'), b.dataset.quick, active ? on : ink);
+        b.querySelector('canvas').style.width = b.querySelector('canvas').style.height = '24px';
+      });
+      const more = rail.querySelector('[data-more]');
+      if (more) more.classList.toggle('active', Tools.tool === 'shape' && !shapeQuick);
       const t = this.focusedTab;
-      rail.classList.toggle('disabled', !t || t instanceof HomeTab);
-      const shapeBtn = rail.querySelector('[data-tool=shape]');
-      if (shapeBtn) {
-        const c = document.createElement('canvas');
-        TB.drawShapeIcon(c, Tools.shape, Tools.tool === 'shape' ? '#ffffff' : '#e8e9ee');
-        c.style.width = c.style.height = '26px';
-        shapeBtn.innerHTML = '';
-        shapeBtn.appendChild(c);
+      const home = !t || t instanceof HomeTab;
+      rail.hidden = home;
+      this.refreshProps();
+      this.positionToolbar();
+    },
+
+    // Places the toolbar and properties panel over the focused pane (it moves in split view).
+    positionToolbar() {
+      const rail = $('#toolrail'), props = $('#props');
+      const t = this.focusedTab;
+      if (!t || rail.hidden) return;
+      const left = t.el.offsetLeft, width = t.el.offsetWidth;
+      const bar = t.el.querySelector('.pdf-bar, .web-bar');
+      const top = (bar ? bar.offsetHeight : 0) + 10;
+      const H = this.stage.clientHeight;
+      const cx = (x, w) => Math.max(4, Math.min(width - w - 4, x));
+      const cy = (y, h) => Math.max(4, Math.min(H - h - 4, y));
+      rail.style.maxWidth = Math.max(200, width - 24) + 'px';
+      rail.classList.toggle('compact', width < 1000);
+      const rp = this.ui && this.ui.railPos;
+      rail.classList.toggle('moved', !!rp);
+      if (rp) {
+        rail.style.left = left + cx(rp.x, rail.offsetWidth) + 'px';
+        rail.style.top = cy(rp.y, rail.offsetHeight) + 'px';
+      } else {
+        rail.style.left = left + width / 2 + 'px';
+        rail.style.top = top + 'px';
       }
+      if (props.hidden) return;
+      const pp = this.ui && this.ui.propsPos;
+      let py;
+      if (pp) {
+        props.style.left = left + cx(pp.x, props.offsetWidth) + 'px';
+        py = cy(pp.y, props.querySelector('.props-head').offsetHeight + 16);
+      } else {
+        props.style.left = left + 12 + 'px';
+        py = top + (rp ? 0 : rail.offsetHeight + 10);
+      }
+      props.style.top = py + 'px';
+      props.style.maxHeight = Math.max(120, H - py - 12) + 'px';
+    },
+
+    // Rebuilds the properties panel when the tool, the selection or the tab type changes;
+    // otherwise only updates which options are highlighted (so sliders keep working while dragged).
+    refreshProps() {
+      const props = $('#props');
+      const t = this.focusedTab, b = this.currentBoard;
+      const selMode = Tools.tool === 'select' && b && b.sel.length > 0;
+      const tool = selMode ? 'selection' : Tools.tool;
+      const show = t && !(t instanceof HomeTab) && (selMode || ['pen', 'highlighter', 'eraser', 'text', 'shape', 'connector'].includes(Tools.tool));
+      const wasHidden = props.hidden;
+      props.hidden = !show;
+      if (!show) { this.propsKey = null; return; }
+      const selKinds = selMode ? [...new Set(b.sel.map((e) => e.type))].sort().join(',') : '';
+      const key = `${tool}|${selKinds}|${t.constructor.name}|${tool === 'shape' ? Tools.shape : ''}`;
+      if (key !== this.propsKey) {
+        this.propsKey = key;
+        props.querySelector('.props-title').textContent = {
+          selection: 'Selected', pen: 'Pen', highlighter: 'Highlighter',
+          eraser: 'Eraser', text: 'Text', shape: (SHAPES[Tools.shape] && SHAPES[Tools.shape].name) || 'Shape', connector: 'Connector',
+        }[tool] || 'Options';
+        let html = '';
+        if (tool !== 'eraser') {
+          html += `<div class="pop-title">${tool === 'text' ? 'Text colour' : 'Colour'}</div><div class="swatches">${COLORS.map((c, i) =>
+            `<button class="swatch" data-color="${c}" style="background:${c}" title="Colour (${(i + 1) % 10})"></button>`).join('')}
+            <label class="swatch custom" title="Pick any colour"><input type="color" /></label></div>`;
+        }
+        if (['pen', 'highlighter', 'shape', 'connector', 'selection'].includes(tool)) {
+          html += `<div class="pop-title">Thickness</div><div class="sizes">${SIZES.map((s) =>
+            `<button class="size-btn" data-size="${s}" title="Thickness ${s}  ( [ and ] keys )"><span style="width:${Math.min(18, 3 + s)}px;height:${Math.min(18, 3 + s)}px"></span></button>`).join('')}</div>`;
+        }
+        html += this.toolOptionsHtml(tool, true, selMode ? b.sel : null);
+        props.querySelector('.props-body').innerHTML = html;
+        this.bindToolOptions(props, null);
+        props.onclick = (e) => {
+          const sw = e.target.closest('[data-color]');
+          if (sw) this.setColor(sw.dataset.color);
+          const sz = e.target.closest('[data-size]');
+          if (sz) this.setSize(+sz.dataset.size);
+          this.handleToolOptionClick(e, null);
+        };
+        props.querySelector('input[type=color]')?.addEventListener('input', (e) => this.setColor(e.target.value));
+      }
+      props.querySelectorAll('[data-color]').forEach((x) => x.classList.toggle('active', x.dataset.color.toLowerCase() === String(Tools.color).toLowerCase()));
+      props.querySelectorAll('[data-size]').forEach((x) => x.classList.toggle('active', +x.dataset.size === Tools.size));
+      props.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('active', String(Tools[x.dataset.k]) === x.dataset.v));
+      props.querySelectorAll('[data-toggle]').forEach((x) => x.classList.toggle('active', !!Tools[x.dataset.toggle]));
+      props.querySelectorAll('[data-dash]').forEach((x) => x.classList.toggle('active', (x.dataset.dash === '1') === !!Tools.dash));
+      if (wasHidden) this.positionToolbar();
     },
 
     selectTool(id) {
@@ -531,89 +661,124 @@
       });
     },
 
+    // Full options in a popover (used for "More shapes"); the properties panel uses the compact form.
     showToolOptions(tool, anchor) {
-      const pop = this.popover(anchor, 'right');
-      const chips = (key, options, onPick) =>
-        `<div class="pop-row">${options.map(([v, label]) => `<button class="chip ${Tools[key] === v ? 'active' : ''}" data-k="${key}" data-v="${v}">${label}</button>`).join('')}</div>`;
+      const pop = this.popover(anchor, 'down');
+      pop.innerHTML = this.toolOptionsHtml(tool, false);
+      this.bindToolOptions(pop, anchor);
+      pop.onclick = (e) => this.handleToolOptionClick(e, anchor);
+    },
+
+    toolOptionsHtml(tool, compact, sel) {
+      const chips = (key, options) =>
+        `<div class="pop-row">${options.map(([v, label]) => `<button class="chip ${String(Tools[key]) === v ? 'active' : ''}" data-k="${key}" data-v="${v}">${label}</button>`).join('')}</div>`;
       const slider = (key, min, max, label) =>
         `<div class="pop-title">${label}</div><div class="slider-row"><input type="range" min="${min}" max="${max}" value="${Tools[key]}" data-range="${key}"/><output>${Tools[key]}</output></div>`;
-      let html = '';
-      if (tool === 'pen' || tool === 'highlighter') {
-        html = `${slider('size', 1, 40, 'Thickness')}${slider('smoothing', 0, 100, 'Smoothing (steadier handwriting)')}
-          <div class="pop-title" style="text-transform:none;letter-spacing:0">Higher smoothing removes touchpad shake. 0 = exactly as drawn.</div>`;
-      }
-      if (tool === 'connector') {
-        html = `<div class="pop-title">Line style</div>${chips('route', [['elbow', 'Elbow ┐'], ['straight', 'Straight ╱'], ['curve', 'Curved ⌒']])}
+      const note = (text) => (compact ? '' : `<div class="pop-title" style="text-transform:none;letter-spacing:0">${text}</div>`);
+      const fillLine = `<div class="pop-title">Fill</div>${chips('fill', [['none', 'None'], ['light', 'Light'], ['solid', 'Solid']])}
+          <div class="pop-title">Line</div><div class="pop-row"><button class="chip ${!Tools.dash ? 'active' : ''}" data-dash="0">Solid</button><button class="chip ${Tools.dash ? 'active' : ''}" data-dash="1">Dashed</button></div>`;
+      const connector = `<div class="pop-title">Line style</div>${chips('route', [['elbow', 'Elbow ┐'], ['straight', 'Straight ╱'], ['curve', 'Curved ⌒']])}
           <div class="pop-title">Arrows</div><div class="pop-row">
             <button class="chip ${Tools.startArrow ? 'active' : ''}" data-toggle="startArrow">◀ Start</button>
             <button class="chip ${Tools.endArrow ? 'active' : ''}" data-toggle="endArrow">End ▶</button>
-            <button class="chip ${Tools.dash ? 'active' : ''}" data-toggle="dash">Dashed</button></div>
-          ${slider('size', 1, 12, 'Thickness')}
+            <button class="chip ${Tools.dash ? 'active' : ''}" data-toggle="dash">Dashed</button></div>`;
+      const text = `<div class="pop-title">Style</div>${chips('textStyle', [['plain', 'Plain'], ['sticky', 'Sticky note'], ['code', 'Code']])}
+          <div class="pop-title">Font</div>${chips('font', [['sans', 'Normal'], ['hand', 'Hand'], ['serif', 'Serif'], ['mono', 'Mono']])}
+          ${slider('fontSize', 12, 120, 'Text size')}`;
+      let html = '';
+      if (tool === 'pen' || tool === 'highlighter') {
+        html = `${compact ? '' : slider('size', 1, 40, 'Thickness')}${slider('smoothing', 0, 100, 'Smoothing (steadier handwriting)')}
+          <div class="pop-title" style="text-transform:none;letter-spacing:0">Higher smoothing removes touchpad shake. 0 = exactly as drawn.</div>`;
+      }
+      if (tool === 'connector') {
+        html = `${connector}${compact ? '' : slider('size', 1, 12, 'Thickness')}
           <div class="pop-title" style="text-transform:none;letter-spacing:0">Drag from one shape to another — it turns green when it will attach.
-            Moved shapes keep their arrows. Double-click an arrow (with Select) to add a label like "HTTPS".</div>`;
+            Double-click an arrow (with Select) to add a label like "HTTPS".</div>`;
       }
       if (tool === 'eraser') {
-        html = `<div class="pop-title">Eraser</div>${chips('eraserMode', [['partial', 'Rub out (part of a line)'], ['object', 'Whole object']])}
+        html = `<div class="pop-title">Eraser</div>${chips('eraserMode', [['partial', 'Rub out'], ['object', 'Whole object']])}
           ${slider('size', 1, 40, 'Eraser size')}
           <div class="pop-title">Page</div><div class="pop-row"><button class="chip" data-clear>Clear whole page</button></div>`;
       }
       if (tool === 'text') {
-        html = `<div class="pop-title">Style</div>${chips('textStyle', [['plain', 'Plain text'], ['sticky', 'Sticky note'], ['code', 'Code block']])}
-          <div class="pop-title">Font</div>${chips('font', [['sans', 'Normal'], ['hand', 'Handwriting'], ['serif', 'Serif'], ['mono', 'Monospace']])}
-          ${slider('fontSize', 12, 120, 'Text size')}
-          <div class="pop-title" style="text-transform:none;letter-spacing:0">Click on the board to type. Ctrl+Enter or Esc to finish. Code blocks get colour highlighting.</div>`;
+        html = `${text}${note('Click on the board to type. Ctrl+Enter or Esc to finish. Code blocks get colour highlighting.')}`;
       }
       if (tool === 'shape') {
-        html = `<div class="pop-row" style="margin-bottom:4px"><button class="chip" data-templates>${icon('template', 14)} Templates…</button></div>`;
-        html += SHAPE_GROUPS.map((g) => `<div class="pop-title">${g.name}</div><div class="shape-grid">${g.items
-          .map((k) => `<button class="shape-cell ${Tools.shape === k ? 'active' : ''}" data-shape="${k}" title="${SHAPES[k].name}"><canvas></canvas></button>`).join('')}</div>`).join('');
-        html += `<div class="pop-row" style="margin-top:6px;gap:10px"><span style="color:var(--muted);font-size:12px">Table</span>
+        if (!compact) {
+          html = `<div class="pop-row" style="margin-bottom:4px"><button class="chip" data-templates>${icon('template', 14)} Templates…</button>
+            <button class="chip" data-library>${icon('library', 14)} Icon library…</button></div>`;
+          html += SHAPE_GROUPS.map((g) => `<div class="pop-title">${g.name}</div><div class="shape-grid">${g.items
+            .map((k) => `<button class="shape-cell ${Tools.shape === k ? 'active' : ''}" data-shape="${k}" title="${SHAPES[k].name}"><canvas></canvas></button>`).join('')}</div>`).join('');
+          html += `<div class="pop-row" style="margin-top:6px;gap:10px"><span style="color:var(--muted);font-size:12px">Table</span>
             <input class="num" type="number" min="1" max="20" value="${Tools.tableRows}" data-num="tableRows" title="Rows"/> ×
-            <input class="num" type="number" min="1" max="20" value="${Tools.tableCols}" data-num="tableCols" title="Columns"/></div>
-          <div class="pop-title">Fill</div>${chips('fill', [['none', 'No fill'], ['light', 'Light'], ['solid', 'Solid']])}
-          <div class="pop-title">Line</div><div class="pop-row"><button class="chip ${!Tools.dash ? 'active' : ''}" data-dash="0">Solid</button><button class="chip ${Tools.dash ? 'active' : ''}" data-dash="1">Dashed</button></div>
-          ${slider('size', 1, 30, 'Thickness')}
-          <div class="pop-title" style="text-transform:none;letter-spacing:0">Drag to draw, or click once for default size. Hold Shift for square / straight. Double-click a shape (with Select) to type inside it.</div>`;
+            <input class="num" type="number" min="1" max="20" value="${Tools.tableCols}" data-num="tableCols" title="Columns"/></div>`;
+        }
+        html += fillLine;
+        if (!compact) html += `${slider('size', 1, 30, 'Thickness')}${note('Drag to draw, or click once for default size. Hold Shift for square / straight. Double-click a shape (with Select) to type inside it.')}`;
       }
-      pop.innerHTML = html;
-      pop.querySelectorAll('.shape-cell').forEach((c) => TB.drawShapeIcon(c.querySelector('canvas'), c.dataset.shape, '#e8e9ee'));
+      if (tool === 'selection') {
+        const types = new Set(sel.map((e) => e.type));
+        if (types.has('shape')) html += fillLine;
+        if (types.has('connector')) html += connector;
+        if (types.has('text')) html += text;
+        html += `<div class="pop-title">Layers & actions</div><div class="pop-row">
+            <button class="chip" data-selact="front" title="Bring to front">${icon('front', 14)}</button>
+            <button class="chip" data-selact="back" title="Send to back">${icon('back2', 14)}</button>
+            <button class="chip" data-selact="dup" title="Duplicate (Ctrl D)">${icon('copy', 14)}</button>
+            <button class="chip" data-selact="del" title="Delete">${icon('trash', 14)}</button></div>`;
+      }
+      return html;
+    },
 
-      pop.onclick = (e) => {
-        const chip = e.target.closest('[data-k]');
-        if (chip) {
-          const patch = { [chip.dataset.k]: chip.dataset.v };
-          Tools.set(patch);
-          if (this.currentBoard && this.currentBoard.sel.length) this.currentBoard.applyStyle(patch);
-          chip.parentElement.querySelectorAll('.chip').forEach((x) => x.classList.toggle('active', x === chip));
-        }
-        const sh = e.target.closest('[data-shape]');
-        if (sh) { Tools.set({ shape: sh.dataset.shape, tool: 'shape' }); this.closePopover(); }
-        const dash = e.target.closest('[data-dash]');
-        if (dash) {
-          Tools.set({ dash: dash.dataset.dash === '1' });
-          if (this.currentBoard && this.currentBoard.sel.length) this.currentBoard.applyStyle({ dash: Tools.dash });
-          dash.parentElement.querySelectorAll('.chip').forEach((x) => x.classList.toggle('active', x === dash));
-        }
-        const tog = e.target.closest('[data-toggle]');
-        if (tog) {
-          const k = tog.dataset.toggle;
-          Tools.set({ [k]: !Tools[k] });
-          tog.classList.toggle('active', Tools[k]);
-          if (this.currentBoard && this.currentBoard.sel.length) this.currentBoard.applyStyle({ [k]: Tools[k] });
-        }
-        if (e.target.closest('[data-templates]')) { this.showTemplates(anchor); return; }
-        if (e.target.closest('[data-clear]')) { this.closePopover(); if (this.focusedTab) this.focusedTab.clear(); }
-      };
-      pop.querySelectorAll('[data-range]').forEach((r) => r.addEventListener('input', () => {
+    bindToolOptions(root, anchor) {
+      const ink = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#1e1f24';
+      root.querySelectorAll('.shape-cell').forEach((c) => TB.drawShapeIcon(c.querySelector('canvas'), c.dataset.shape, ink));
+      root.querySelectorAll('[data-range]').forEach((r) => r.addEventListener('input', () => {
         const k = r.dataset.range, v = +r.value;
         r.nextElementSibling.textContent = v;
         Tools.set({ [k]: v });
         if (this.currentBoard && this.currentBoard.sel.length) this.currentBoard.applyStyle({ [k]: v });
       }));
-      pop.querySelectorAll('[data-num]').forEach((n) => {
+      root.querySelectorAll('[data-num]').forEach((n) => {
         n.addEventListener('keydown', (e) => e.stopPropagation());
         n.addEventListener('input', () => Tools.set({ [n.dataset.num]: Math.max(1, Math.min(20, +n.value || 1)), shape: 'table', tool: 'shape' }));
       });
+    },
+
+    handleToolOptionClick(e, anchor) {
+      const board = this.currentBoard;
+      const chip = e.target.closest('[data-k]');
+      if (chip) {
+        const patch = { [chip.dataset.k]: chip.dataset.v };
+        Tools.set(patch);
+        if (board && board.sel.length) board.applyStyle(patch);
+        chip.parentElement.querySelectorAll('.chip').forEach((x) => x.classList.toggle('active', x === chip));
+      }
+      const sh = e.target.closest('[data-shape]');
+      if (sh) { Tools.set({ shape: sh.dataset.shape, tool: 'shape' }); this.closePopover(); }
+      const dash = e.target.closest('[data-dash]');
+      if (dash) {
+        Tools.set({ dash: dash.dataset.dash === '1' });
+        if (board && board.sel.length) board.applyStyle({ dash: Tools.dash });
+        dash.parentElement.querySelectorAll('.chip').forEach((x) => x.classList.toggle('active', x === dash));
+      }
+      const tog = e.target.closest('[data-toggle]');
+      if (tog) {
+        const k = tog.dataset.toggle;
+        Tools.set({ [k]: !Tools[k] });
+        tog.classList.toggle('active', Tools[k]);
+        if (board && board.sel.length) board.applyStyle({ [k]: Tools[k] });
+      }
+      const sa = e.target.closest('[data-selact]');
+      if (sa && board) {
+        const act = sa.dataset.selact;
+        if (act === 'front' || act === 'back') board.reorderSelection(act === 'front');
+        else if (act === 'dup') board.duplicateSelection();
+        else if (act === 'del') board.deleteSelection();
+      }
+      if (e.target.closest('[data-templates]')) { this.showTemplates(anchor || $('#toolrail')); return; }
+      if (e.target.closest('[data-library]')) { this.closePopover(); Library.toggle(true); return; }
+      if (e.target.closest('[data-clear]')) { this.closePopover(); if (this.focusedTab) this.focusedTab.clear(); }
     },
 
     async insertImageFromFile() {
@@ -628,6 +793,13 @@
       if (imgs.length) Tools.set({ tool: 'select' });
     },
 
+    // Light (default, like Excalidraw) or dark app look. Boards keep their own background.
+    applyTheme(dark) {
+      document.body.classList.toggle('theme-dark', dark);
+      localStorage.setItem('tb.theme', dark ? 'dark' : 'light');
+      if ($('#toolrail').childElementCount) { this.propsKey = null; this.refreshRail(); }
+    },
+
     // ---------------- Top actions ----------------
     buildTopActions() {
       const box = $('#topActions');
@@ -638,8 +810,10 @@
         ['timer', 'timer', 'Countdown timer / stopwatch', ''],
         ['picker', 'dice', 'Pick a random student', ''],
         ['spot', 'spotlight', 'Spotlight — focus attention on one area', ''],
+        ['theme', document.body.classList.contains('theme-dark') ? 'sun' : 'moon', 'Light / dark look', ''],
         ['reload', 'reload', 'Reload TeachBoard (Ctrl Shift R) — fixes a blank screen; your tabs come back', ''],
         ['help', 'help', 'Shortcuts, version and updates', ''],
+        ['hidebar', 'chevup', 'Hide the top bar — more room to draw (Ctrl Shift H)', ''],
         ['full', 'fullscreen', 'Full screen (F11)', ''],
       ];
       box.innerHTML = items.map(([a, ic, title, lbl]) => `<button class="icon-btn" data-act="${a}" title="${title}">${icon(ic, 18)}${lbl ? `<span class="lbl">${lbl}</span>` : ''}</button>`).join('');
@@ -656,7 +830,9 @@
           case 'spot': Widgets.toggleSpotlight(); break;
           case 'help': this.showHelp(b); break;
           case 'reload': this.reloadApp(); break;
+          case 'theme': this.applyTheme(!document.body.classList.contains('theme-dark')); b.innerHTML = icon(document.body.classList.contains('theme-dark') ? 'sun' : 'moon', 18); break;
           case 'full': window.api.toggleFullscreen(); break;
+          case 'hidebar': this.setUi({ topbarHidden: true }); break;
         }
       };
     },
@@ -666,7 +842,7 @@
       const version = await window.api.appVersion();
       const rows = [
         ['V  H  P  M  E  L  T', 'Select, Pan, Pen, Highlighter, Eraser, Laser, Text'],
-        ['C', 'Connector (arrow that sticks to shapes)'],
+        ['C', 'Connector (arrow that sticks to shapes)'], ['Shift L', 'Icon library (software, cloud, AI icons)'],
         ['S / R / O / A', 'Shapes / Rectangle / Ellipse / Arrow'],
         ['1 … 0', 'Pick colour'], ['[  ]', 'Thinner / thicker'],
         ['Space + drag', 'Pan the board'], ['Ctrl + wheel / pinch', 'Zoom'], ['Two-finger scroll', 'Move around the board'],
@@ -676,7 +852,8 @@
         ['Page Up / Down', 'Previous / next board page'],
         ['Ctrl T / Ctrl W', 'New tab / Close tab'], ['Ctrl Tab', 'Next tab'], ['Ctrl N', 'New whiteboard'], ['Ctrl O', 'Open PDF'],
         ['Ctrl S', 'Save whiteboard'], ['Ctrl \\', 'Split screen on/off'], ['F11', 'Full screen'],
-        ['Ctrl Shift R', 'Reload (fixes a blank screen; tabs come back)'], ['Esc', 'Cancel / close'],
+        ['Ctrl Shift R', 'Reload (fixes a blank screen; tabs come back)'], ['Ctrl Shift H', 'Hide / show the top bar'],
+        ['Drag the ⠿ dots', 'Move the toolbar or options panel (double-click the dots to put it back)'], ['Esc', 'Cancel / close'],
       ];
       pop.innerHTML = `<div class="pop-title">About</div>
         <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)">
@@ -725,6 +902,7 @@
         let x, y;
         if (dir === 'right') { x = r.right + 8; y = Math.min(r.top, innerHeight - ph - 8); }
         else if (dir === 'up') { x = Math.min(r.left, innerWidth - pw - 8); y = r.top - ph - 8; }
+        else if (dir === 'down') { x = Math.min(r.left + r.width / 2 - pw / 2, innerWidth - pw - 8); y = Math.min(r.bottom + 8, innerHeight - ph - 8); }
         else { x = Math.min(r.right - pw, innerWidth - pw - 8); y = r.bottom + 6; }
         pop.style.left = Math.max(8, x) + 'px';
         pop.style.top = Math.max(8, y) + 'px';
@@ -756,6 +934,22 @@
 
     // ---------------- Keyboard ----------------
     setupShortcuts() {
+      // Popups can be dragged by any empty spot (the bar at the top shows where to grab).
+      const popEl = $('#popover');
+      this.dragUi(popEl, popEl, (x, y) => {
+        popEl.style.left = Math.max(0, Math.min(innerWidth - 80, x)) + 'px';
+        popEl.style.top = Math.max(0, Math.min(innerHeight - 40, y)) + 'px';
+      });
+      // While drawing, the floating bars fade out so you can draw underneath them.
+      const INK_TOOLS = ['pen', 'highlighter', 'eraser', 'laser', 'shape', 'connector'];
+      document.addEventListener('pointerdown', (e) => {
+        if (e.target.tagName === 'CANVAS' && e.target.closest('.tab-content') && INK_TOOLS.includes(Tools.tool)) document.body.classList.add('drawing-now');
+      }, true);
+      const stopDraw = () => document.body.classList.remove('drawing-now');
+      window.addEventListener('pointerup', stopDraw, true);
+      window.addEventListener('pointercancel', stopDraw, true);
+      window.addEventListener('blur', stopDraw);
+
       document.addEventListener('pointerdown', (e) => {
         const pop = $('#popover');
         if (!pop.hidden && !pop.contains(e.target) && !(this.popAnchor && this.popAnchor.contains(e.target))) this.closePopover();
@@ -812,6 +1006,7 @@
 
       if (k === 'F11') { prevent(); window.api.toggleFullscreen(); return; }
       if (ctrl && e.shiftKey && (k === 'r' || k === 'R')) { prevent(); this.reloadApp(); return; }
+      if (ctrl && e.shiftKey && (k === 'h' || k === 'H')) { prevent(); this.setUi({ topbarHidden: !this.ui.topbarHidden }); return; }
       if (ctrl && (k === 't' || k === 'T')) { prevent(); this.addTab(new HomeTab()); return; }
       if (ctrl && (k === 'w' || k === 'W')) { prevent(); if (tab) this.closeTab(tab); return; }
       if (ctrl && k === 'Tab') { prevent(); this.cycleTab(e.shiftKey ? -1 : 1); return; }
@@ -853,6 +1048,7 @@
         return;
       }
       if ((k === 'PageDown' || k === 'PageUp') && tab instanceof BoardTab) { prevent(); tab.act(k === 'PageDown' ? 'next' : 'prev'); return; }
+      if (e.shiftKey && !ctrl && (k === 'L' || k === 'l')) { prevent(); Library.toggle(); return; }
       // Shift+1 / Home: show all drawings (the key is "!" with Shift on most layouts, so check the code too).
       if (tab instanceof BoardTab && (k === 'Home' || (e.shiftKey && (e.code === 'Digit1' || k === '!')))) { prevent(); tab.board.fitContent(); return; }
       if (ctrl || e.altKey) return;
@@ -870,7 +1066,8 @@
     // ---------------- IPC from main ----------------
     setupIpc() {
       const api = window.api;
-      api.onOpenPath((p) => this.openPath(p));
+      api.onOpenPath((p) => (/\.excalidrawlib$/i.test(p) ? Library.importPath(p) : this.openPath(p)));
+      api.onLibraryInstallRequest((url) => Library.installFromUrl(url));
       api.onOpenUrlInTab((url) => this.addTab(new WebTab(url)));
       api.onWebImageToBoard(async (url) => {
         try { await this.sendImageToBoard(await api.fetchImage(url)); }

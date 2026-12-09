@@ -193,7 +193,7 @@
     }
     if (el.type === 'shape') {
       if (LINE_KINDS.has(el.kind)) return distToSeg(x, y, el.x1, el.y1, el.x2, el.y2) <= el.size / 2 + tol;
-      if (!strict || el.fill !== 'none' || el.label) return true;
+      if (!strict || el.fill !== 'none' || el.label || (SHAPES[el.kind] && SHAPES[el.kind].solidHit)) return true;
       const r = el.size / 2 + tol;
       return x < b.x + r || x > b.x + b.w - r || y < b.y + r || y > b.y + b.h - r;
     }
@@ -1586,7 +1586,7 @@
       const b = a.b0;
       if (Tools.snap) [wx, wy] = this.snapPt(wx, wy);
       let sx = Math.max(0.05, (wx - b.x) / b.w), sy = Math.max(0.05, (wy - b.y) / b.h);
-      const keepAspect = !free && a.originals.some((e) => e.type === 'image' || e.type === 'text');
+      const keepAspect = !free && a.originals.some((e) => e.type === 'image' || e.type === 'text' || (e.type === 'shape' && SHAPES[e.kind] && SHAPES[e.kind].keepAspect));
       if (keepAspect) sx = sy = Math.max(sx, sy);
       const s = keepAspect ? sx : Math.sqrt(sx * sy);
       this.applyTransform(a, (x, y) => [b.x + (x - b.x) * sx, b.y + (y - b.y) * sy], s);
@@ -2021,6 +2021,9 @@
 
     // ----- selection toolbar (align, order, duplicate, delete) -----
     updateSelBar() {
+      // Tell the app when the selection changes (the properties panel follows it).
+      const sig = this.sel.length ? this.sel.length + ':' + (this.sel[0].id || '') + ':' + this.sel.map((e) => e.type).join() : '';
+      if (sig !== this._selSig) { this._selSig = sig; window.dispatchEvent(new CustomEvent('tb-selection', { detail: this })); }
       const show = this.sel.length > 0 && Tools.tool === 'select' && !this.action && !this.textEditor && window.icon;
       if (!show) { this.hideSelBar(); return; }
       if (!this.selBar) {

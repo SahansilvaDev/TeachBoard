@@ -31,6 +31,12 @@ contextBridge.exposeInMainWorld('api', {
   autosaveRead: (id) => ipcRenderer.invoke('autosave-read', id),
   autosaveDelete: (id) => ipcRenderer.invoke('autosave-delete', id),
   reloadWindow: () => ipcRenderer.invoke('reload-window'),
+  libList: () => ipcRenderer.invoke('lib-list'),
+  libImportDialog: () => ipcRenderer.invoke('lib-import-dialog'),
+  libImportPath: (p) => ipcRenderer.invoke('lib-import-path', p),
+  libDelete: (file) => ipcRenderer.invoke('lib-delete', file),
+  libInstallUrl: (url) => ipcRenderer.invoke('lib-install-url', url),
+  onLibraryInstallRequest: on('library-install-request'),
   onUpdateStatus: on('update-status'),
 
   onShortcut: on('shortcut'),

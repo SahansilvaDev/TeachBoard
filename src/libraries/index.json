@@ -1,0 +1,409 @@
+[
+  {
+    "file": "youritjang__software-architecture.excalidrawlib",
+    "name": "Software Architecture",
+    "group": "Software & architecture",
+    "description": "Collection of software architecture components: microservice, database, cache, event bus or pipeline, documents or code, browser, and mobile device",
+    "authors": [
+      {
+        "name": "Youri Tjang",
+        "url": "https://github.com/youritjang"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/youritjang/software-architecture.excalidrawlib"
+  },
+  {
+    "file": "rohanp__system-design.excalidrawlib",
+    "name": "System Design Components",
+    "group": "Software & architecture",
+    "description": "Components useful in interviews and elsewhere to build high-level system diagrams.",
+    "authors": [
+      {
+        "name": "Rohan Pithadiya",
+        "url": "https://github.com/Rohanpithadiya"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/rohanp/system-design.excalidrawlib"
+  },
+  {
+    "file": "niknm__systemdesignicons.excalidrawlib",
+    "name": "System Design Icons",
+    "group": "Software & architecture",
+    "description": "Generic components for use for a system design scenario",
+    "authors": [
+      {
+        "name": "niknm",
+        "url": "https://github.com/niknm"
+      }
+    ],
+    "itemNames": [
+      "MapReduce",
+      "ServiceCluster",
+      "cacheLayer"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/niknm/systemdesignicons.excalidrawlib"
+  },
+  {
+    "file": "dmitry-burnyshev__c4-architecture.excalidrawlib",
+    "name": "C4 Architecture",
+    "group": "Software & architecture",
+    "description": "C4 Simon's Brown concept elements based on https://c4model.com/",
+    "authors": [
+      {
+        "name": "Dmitry Burnyshev",
+        "url": ""
+      }
+    ],
+    "itemNames": [
+      "C4 elements",
+      "Person",
+      "Web App",
+      "Mobile App",
+      "Component",
+      "System",
+      "Existing System",
+      "Database",
+      "Group",
+      "Relation"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/dmitry-burnyshev/c4-architecture.excalidrawlib"
+  },
+  {
+    "file": "BjoernKW__UML-ER-library.excalidrawlib",
+    "name": "Shapes for UML & ER Diagrams",
+    "group": "Software & architecture",
+    "description": "An opinionated selection of shapes for UML & ER diagrams.",
+    "authors": [
+      {
+        "name": "BjoernKW",
+        "url": "https://github.com/BjoernKW"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/BjoernKW/UML-ER-library.excalidrawlib"
+  },
+  {
+    "file": "jordangeurtsen__uml-component-diagram.excalidrawlib",
+    "name": "UML Component Diagram",
+    "group": "Software & architecture",
+    "description": "Different UML components used for making a component diagram. \r\nComponent diagram shows components, provided and required interfaces, ports, and relationships between them. \r\nThis type of diagrams is used in Component-Based Development (CBD) to describe systems with Service-Oriented Architecture (SOA).\r\nComponent-based development is based on assumptions that previously constructed components could be reused and that components could be replaced by some other \"equivalent\" or \"conformant\" components, if needed.",
+    "authors": [
+      {
+        "name": "Jordan Geurtsen",
+        "url": "https://github.com/JordanGeurtsen"
+      }
+    ],
+    "itemNames": [
+      "Dependency",
+      "Port",
+      "Provided interface",
+      "Required interface",
+      "Subsystem",
+      "Component"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/jordangeurtsen/uml-component-diagram.excalidrawlib"
+  },
+  {
+    "file": "coexist__mq.excalidrawlib",
+    "name": "Message Queue components",
+    "group": "Software & architecture",
+    "description": "Components for Message Queue diagrams (such as for IBM MQ)",
+    "authors": [
+      {
+        "name": "Andrew Ruan",
+        "url": "https://github.com/coexist"
+      }
+    ],
+    "itemNames": [
+      "Message",
+      "Channel",
+      "Topic",
+      "Subscriber",
+      "Queue",
+      "Queue Manager"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/coexist/mq.excalidrawlib"
+  },
+  {
+    "file": "kvchitrapu__data-sources.excalidrawlib",
+    "name": "Data sources",
+    "group": "Software & architecture",
+    "description": "Data sources, protocols, apis, and sinks - USB, email, FTP, kafka, GraphQL, databases, RESTful interfaces",
+    "authors": [
+      {
+        "name": "Kishore",
+        "url": "https://github.com/kvchitrapu"
+      }
+    ],
+    "itemNames": [
+      "GraphQL",
+      "Kafka",
+      "Data sources",
+      "USB",
+      "Email",
+      "FTP"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/kvchitrapu/data-sources.excalidrawlib"
+  },
+  {
+    "file": "intradeus__algorithms-and-data-structures-arrays-matrices-trees.excalidrawlib",
+    "name": "Algorithms and Data Structures (Arrays, Matrices, Trees ...)",
+    "group": "Software & architecture",
+    "description": "A drawing library for all things related to Algorithms and Data Structures (including Trees).",
+    "authors": [
+      {
+        "name": "intradeus",
+        "url": "https://github.com/intradeus"
+      }
+    ],
+    "itemNames": [
+      "Array - 10",
+      "Array numbered - 10",
+      "Array - 20",
+      "Array numbered - 20",
+      "Dataset/Hashing table - 5",
+      "Linked List vertical -  5",
+      "Datatable - 5",
+      "Linked List horizontal - 5",
+      "Left rotation",
+      "Right rotation",
+      " NIL - Single black",
+      "NIL - Double black",
+      "Red node filter",
+      "Black node filter",
+      "Tree - 4",
+      "Tree - 3",
+      "Tree - 2",
+      "Tree - 1",
+      "Matrix - 10x10",
+      "Matrix - 5x5",
+      "Matrix - 4x4",
+      "Matrix - 3x3"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/intradeus/algorithms-and-data-structures-arrays-matrices-trees.excalidrawlib"
+  },
+  {
+    "file": "marwinburesch__github-icons.excalidrawlib",
+    "name": "GitHub Git Icons",
+    "group": "Software & architecture",
+    "description": "Basic GitHub Icons for educational purposes. The icons include git branch, git commit, compare, git merge, pull request, pull request closed, and pull request draft",
+    "authors": [
+      {
+        "name": "marwinburesch",
+        "url": "https://github.com/marwinburesch"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/marwinburesch/github-icons.excalidrawlib"
+  },
+  {
+    "file": "cloud__cloud.excalidrawlib",
+    "name": "Cloud",
+    "group": "Cloud & DevOps",
+    "description": "Collection of symbols related to cloud artefacts (logos of Kubernetes, Gardener, AWS, Azure, GCP and icons for illustrating architectures).",
+    "authors": [
+      {
+        "name": "rfranzke",
+        "url": "https://twitter.com/rafaelfranzke"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/cloud/cloud.excalidrawlib"
+  },
+  {
+    "file": "lowess__kubernetes-icons-set.excalidrawlib",
+    "name": "Kubernetes Icons Set",
+    "group": "Cloud & DevOps",
+    "description": "These icons are a way to standardize Kubernetes architecture diagrams for presentation. Having uniform architecture diagrams improve understandibility.",
+    "authors": [
+      {
+        "name": "Lowess",
+        "url": "https://floriandambrine.com/"
+      }
+    ],
+    "itemNames": [
+      "rolebinding",
+      "user",
+      "serviceaccount",
+      "volume",
+      "pv",
+      "pvc",
+      "namespace",
+      "job",
+      "cronjob",
+      "crd",
+      "clusterrolebinding",
+      "secret",
+      "service",
+      "ingress",
+      "hpa",
+      "configmap",
+      "deployment",
+      "replicaset",
+      "pod"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/lowess/kubernetes-icons-set.excalidrawlib"
+  },
+  {
+    "file": "dwelle__network-topology-icons.excalidrawlib",
+    "name": "Network topology icons",
+    "group": "Cloud & DevOps",
+    "description": "Several of the most common network topology icons.",
+    "authors": [
+      {
+        "name": "dwelle",
+        "url": "https://twitter.com/dluzar"
+      }
+    ],
+    "itemNames": [
+      "Computer w/ keyboard (3D)",
+      "Computer w/ keyboard and mouse (3D)",
+      "Computer (3D)",
+      "VPN",
+      "Firewall",
+      "Server",
+      "Switch",
+      "Hub",
+      "Router",
+      "Client"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/dwelle/network-topology-icons.excalidrawlib"
+  },
+  {
+    "file": "husainkhambaty__aws-simple-icons.excalidrawlib",
+    "name": "AWS Simple Icons",
+    "group": "Cloud & DevOps",
+    "description": "A collection of AWS Simple Icons with 3 different flavours (Monochrome, Colour and Colour with description): EC2, RDS, S3, SQS and Lambda. More coming soon...",
+    "authors": [
+      {
+        "name": "husainkhambaty",
+        "url": "https://github.com/husainkhambaty"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/husainkhambaty/aws-simple-icons.excalidrawlib"
+  },
+  {
+    "file": "drwnio__drwnio.excalidrawlib",
+    "name": "Software Logos",
+    "group": "Cloud & DevOps",
+    "description": "Software architecture logos: archive, database, docker, JSON, Kubernetes, load balancer, Postgres, Redis, Nginx, RabbitMQ, server, chip, reverse proxy, and more.",
+    "authors": [
+      {
+        "name": "drwnio.polyrand.net",
+        "url": "https://drwnio.polyrand.net/"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/drwnio/drwnio.excalidrawlib"
+  },
+  {
+    "file": "markopolo123__dev_ops.excalidrawlib",
+    "name": "Dev Ops Icons",
+    "group": "Cloud & DevOps",
+    "description": "A collection of icons for Dev Ops work, including the hashistack: Nomad, Consul, Vault and Packer; Rundeck, Ansible, Jira, VScode, Elasticsearch, Ubuntu, Teams, Thanos, Traefik, Loki, Kubernetes, Openshift, Docker, Terraform, Slurm, Confluence, Github Actions, OpenFaaS and Gitea",
+    "authors": [
+      {
+        "name": "Mark Sharpley",
+        "url": "https://www.marksharpley.co.uk"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/markopolo123/dev_ops.excalidrawlib"
+  },
+  {
+    "file": "yuelfei__deep-learning.excalidrawlib",
+    "name": "Deep learning",
+    "group": "AI & data",
+    "description": "Deep learning",
+    "authors": [
+      {
+        "name": "Yuelfei.wu",
+        "url": "https://github.com/yuelfei"
+      }
+    ],
+    "itemNames": [
+      "GNN",
+      "CNN",
+      "RNN",
+      "MLP",
+      "LSTM",
+      "M-attention",
+      "Attention",
+      "Encoder-Decoder",
+      "Attention-QKV",
+      "QKV",
+      "Transformer",
+      "Mask"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/yuelfei/deep-learning.excalidrawlib"
+  },
+  {
+    "file": "farisology__data-science.excalidrawlib",
+    "name": "Data Science logos",
+    "group": "AI & data",
+    "description": "A collection of data science tool icons. Inlcuding: Airflow, Jupyter, Pandas, Numpy, Tensorflow, Scikit-learn, Keras.",
+    "authors": [
+      {
+        "name": "Fares Hasan",
+        "url": "https://github.com/farisology"
+      },
+      {
+        "name": "Sarhan Samat",
+        "url": "https://github.com/SarhanAS"
+      }
+    ],
+    "itemNames": null,
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/farisology/data-science.excalidrawlib"
+  },
+  {
+    "file": "chuqbach__data-platform.excalidrawlib",
+    "name": "Data Platform",
+    "group": "AI & data",
+    "description": "Icon of Data Stack, following realistic + simplicity style. To be updated continously. Let me know if you want to add any icons.",
+    "authors": [
+      {
+        "name": "Chu Quang Bach",
+        "url": "https://github.com/chuqbach"
+      }
+    ],
+    "itemNames": [
+      "Scala",
+      "Alluxio",
+      "Databricks",
+      "Oracle",
+      "Cassandra",
+      "Jupyter",
+      "Seldon Core",
+      "MLflow",
+      "Schema Registry",
+      "Kafka",
+      "Elasticsearch",
+      "DataHub",
+      "PowerBI",
+      "Metabase",
+      "Superset",
+      "dbt",
+      "DuckDB",
+      "Dagster",
+      "Airflow",
+      "Airbyte",
+      "Delta Lake",
+      "Iceberg",
+      "Parquet",
+      "Avro",
+      "S3 Bucket",
+      "Ceph",
+      "MinIO",
+      "Hadoop",
+      "Hive",
+      "Kyuubi",
+      "Impala",
+      "Trino",
+      "Spark"
+    ],
+    "sourceUrl": "https://github.com/excalidraw/excalidraw-libraries/blob/main/libraries/chuqbach/data-platform.excalidrawlib"
+  }
+]

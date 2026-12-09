@@ -17,11 +17,13 @@
       <button id="newTabBtn" class="icon-btn" title="New tab (Ctrl+T)"></button>
       <div class="spacer"></div>
       <div id="topActions"></div>
+      <button id="topbarShow" title="Show the top bar with your tabs (Ctrl Shift H)"></button>
     </header>
     <div id="main">
-      <aside id="toolrail"></aside>
       <div id="stage">
         <div id="divider" hidden></div>
+        <div id="toolrail" hidden></div>
+        <div id="props" hidden></div>
       </div>
     </div>
   </div>
@@ -32,10 +34,12 @@
   <script src="../node_modules/pdf-lib/dist/pdf-lib.min.js"></script>
   <script src="engine.js"></script>
   <script src="shapes-arch.js"></script>
+  <script src="excalidraw-lib.js"></script>
   <script src="templates.js"></script>
   <script src="icons.js"></script>
   <script src="tabs.js"></script>
   <script src="widgets.js"></script>
+  <script src="library.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
